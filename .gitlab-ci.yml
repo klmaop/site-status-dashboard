@@ -2,6 +2,7 @@ stages:
   - build
   - test
   - deploy
+  - monitor
 
 build_site:
   stage: build
@@ -28,3 +29,11 @@ pages:
       - public/
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+monitor_sites:
+  stage: monitor
+  script:
+    - curl --fail --silent --show-error --location --max-time 15 --output /dev/null https://gitlab.com
+    - curl --fail --silent --show-error --location --max-time 15 --output /dev/null https://github.com
+    - curl --fail --silent --show-error --location --max-time 15 --output /dev/null https://www.wikipedia.org
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
