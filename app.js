@@ -1,38 +1,46 @@
-const checkButton = document.querySelector("#check-button");
+const form = document.querySelector("#check-form");
+const input = document.querySelector("#website-url");
 const statusMessage = document.querySelector("#status-message");
-const siteList = document.querySelector("#site-list");
+const result = document.querySelector("#check-result");
 
-async function loadResults() {
-  checkButton.disabled = true;
-  statusMessage.textContent = "Loading latest results…";
+const checkerUrl = "https://site-status-checker.tnkrishnaprasath.workers.dev";
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const url = input.value.trim();
+  statusMessage.textContent = "Checking website…";
+  result.textContent = "";
+  form.querySelector("button").disabled = true;
 
   try {
-    const response = await fetch(`status.json?t=${Date.now()}`);
+    const response = await fetch(checkerUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url }),
+    });
+
+    const data = await response.json();
 
     if (!response.ok) {
-      throw new Error("Could not load status results");
+      throw new Error(data.error || "The check could not be completed.");
     }
 
-    const results = await response.json();
-    siteList.innerHTML = "";
+    statusMessage.textContent = "Check complete.";
 
-    for (const site of results.sites) {
-      const item = document.createElement("li");
-      item.textContent =
-        `${site.name} — ${site.status}` +
-        (site.checkedAt ? ` (checked ${site.checkedAt})` : "");
-      item.dataset.status = site.status.toLowerCase();
-      siteList.appendChild(item);
-    }
+    const heading = document.createElement("h2");
+    heading.textContent = data.status;
 
-    statusMessage.textContent = `Latest check: ${results.checkedAt}`;
-  } catch {
-    statusMessage.textContent =
-      "No check results are published yet. Try again after the scheduled pipeline runs.";
+    const details = document.createElement("p");
+    details.textContent = `${data.url} — HTTP ${data.httpStatus ?? "no response"} — checked ${data.checkedAt}`;
+
+    result.replaceChildren(heading, details);
+    result.dataset.status = data.status.toLowerCase();
+  } catch (error) {
+    statusMessage.textContent = error.message;
   } finally {
-    checkButton.disabled = false;
+    form.querySelector("button").disabled = false;
   }
-}
-
-checkButton.addEventListener("click", loadResults);
-loadResults();
+});

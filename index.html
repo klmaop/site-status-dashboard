@@ -11,11 +11,22 @@
       <h1>Site Status Dashboard</h1>
       <p>Check whether these websites respond.</p>
 
-      <button id="check-button" type="button">Refresh results</button>
+      <form id="check-form">
+        <label for="website-url">Website URL</label>
+        <input
+          id="website-url"
+          type="url"
+          placeholder="https://example.com"
+          required
+        />
+        <button type="submit">Check website</button>
+      </form>
+
       <p id="status-message" aria-live="polite">
-        Press “Check sites” to start.
+        Enter a website URL and click Check website.
       </p>
-      <ul id="site-list"></ul>
+
+      <section id="check-result" aria-live="polite"></section>
     </main>
 
     <script src="app.js"></script>
