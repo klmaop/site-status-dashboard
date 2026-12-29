@@ -1,14 +1,15 @@
 stages:
   - build
   - test
-  - deploy
   - monitor
+  - deploy
 
 build_site:
   stage: build
   script:
     - mkdir -p public
     - cp index.html styles.css app.js public/
+    - printf '{"checkedAt":"Not checked yet","sites":[{"name":"GitLab","status":"Not checked","checkedAt":""},{"name":"GitHub","status":"Not checked","checkedAt":""},{"name":"Wikipedia","status":"Not checked","checkedAt":""}]}\n' > public/status.json
   artifacts:
     paths:
       - public/
@@ -19,21 +20,47 @@ test_site:
     - test -s public/index.html
     - test -s public/styles.css
     - test -s public/app.js
+    - test -s public/status.json
 
-pages:
-  stage: deploy
+monitor_sites:
+  stage: monitor
   script:
-    - echo "Publishing site to GitLab Pages"
+    - |
+      check_site() {
+        code=$(curl --silent --show-error --location --max-time 15 --output /dev/null --write-out '%{http_code}' "$2" || printf '000')
+        case "$code" in
+          2*|3*) printf 'UP' ;;
+          *) printf 'DOWN' ;;
+        esac
+      }
+
+      gitlab_status=$(check_site GitLab https://gitlab.com)
+      github_status=$(check_site GitHub https://github.com)
+      wikipedia_status=$(check_site Wikipedia https://www.wikipedia.org)
+      checked_at=$(date -u '+%Y-%m-%d %H:%M UTC')
+
+      cat > public/status.json <<EOF
+      {
+        "checkedAt": "$checked_at",
+        "sites": [
+          {"name": "GitLab", "status": "$gitlab_status", "checkedAt": "$checked_at"},
+          {"name": "GitHub", "status": "$github_status", "checkedAt": "$checked_at"},
+          {"name": "Wikipedia", "status": "$wikipedia_status", "checkedAt": "$checked_at"}
+        ]
+      }
+      EOF
   artifacts:
     paths:
       - public/
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-monitor_sites:
-  stage: monitor
-  script:
-    - curl --fail --silent --show-error --location --max-time 15 --output /dev/null https://gitlab.com
-    - curl --fail --silent --show-error --location --max-time 15 --output /dev/null https://github.com
-    - curl --fail --silent --show-error --location --max-time 15 --output /dev/null https://www.wikipedia.org
-  rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
+
+pages:
+  stage: deploy
+  script:
+    - echo "Publishing dashboard and latest status results"
+  artifacts:
+    paths:
+      - public/
+  rules:
+    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
