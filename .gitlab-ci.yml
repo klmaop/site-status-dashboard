@@ -1,0 +1,30 @@
+stages:
+  - build
+  - test
+  - deploy
+
+build_site:
+  stage: build
+  script:
+    - mkdir -p public
+    - cp index.html styles.css app.js public/
+  artifacts:
+    paths:
+      - public/
+
+test_site:
+  stage: test
+  script:
+    - test -s public/index.html
+    - test -s public/styles.css
+    - test -s public/app.js
+
+pages:
+  stage: deploy
+  script:
+    - echo "Publishing site to GitLab Pages"
+  artifacts:
+    paths:
+      - public/
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
