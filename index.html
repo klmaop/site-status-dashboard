@@ -3,13 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Site Status Dashboard</title>
+    <title>Republic City Site Watch</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <main>
-      <h1>Site Status Dashboard</h1>
-      <p>Check whether these websites respond.</p>
+      <h1>Is it still standing?</h1>
+      <p class="intro">Enter a website. We’ll check its connection.</p>
 
       <form id="check-form">
         <label for="website-url">Website URL</label>
@@ -22,11 +22,12 @@
         <button type="submit">Check website</button>
       </form>
 
-      <p id="status-message" aria-live="polite">
-        Enter a website URL and click Check website.
-      </p>
+      <p id="status-message" aria-live="polite">Ready when you are.</p>
 
-      <section id="check-result" aria-live="polite"></section>
+      <section id="check-result" data-status="ready" aria-live="polite">
+        <h2>AWAITING SIGNAL</h2>
+        <p>Enter a website URL to begin the check.</p>
+      </section>
     </main>
 
     <script src="app.js"></script>

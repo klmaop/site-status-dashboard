@@ -2,6 +2,7 @@ const form = document.querySelector("#check-form");
 const input = document.querySelector("#website-url");
 const statusMessage = document.querySelector("#status-message");
 const result = document.querySelector("#check-result");
+const button = form.querySelector("button");
 
 const checkerUrl = "https://site-status-checker.tnkrishnaprasath.workers.dev";
 
@@ -9,9 +10,13 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const url = input.value.trim();
-  statusMessage.textContent = "Checking website…";
-  result.textContent = "";
-  form.querySelector("button").disabled = true;
+  const startedAt = performance.now();
+
+  button.disabled = true;
+  statusMessage.textContent = "Sending a signal…";
+  result.dataset.status = "checking";
+  result.dataset.speed = "";
+  result.innerHTML = "<h2>CHECKING</h2><p>Following the connection…</p>";
 
   try {
     const response = await fetch(checkerUrl, {
@@ -28,19 +33,40 @@ form.addEventListener("submit", async (event) => {
       throw new Error(data.error || "The check could not be completed.");
     }
 
-    statusMessage.textContent = "Check complete.";
+    const durationMs = Math.round(performance.now() - startedAt);
+    const isSlow = data.status === "UP" && durationMs >= 2000;
+
+    result.dataset.status = data.status.toLowerCase();
+    result.dataset.speed = isSlow ? "slow" : "fast";
 
     const heading = document.createElement("h2");
-    heading.textContent = data.status;
+    heading.textContent =
+      data.status === "DOWN"
+        ? "SITE IS DOWN"
+        : isSlow
+          ? "SLOW CONNECTION"
+          : "SITE IS UP";
 
     const details = document.createElement("p");
-    details.textContent = `${data.url} — HTTP ${data.httpStatus ?? "no response"} — checked ${data.checkedAt}`;
+    details.textContent =
+      `${data.url} — HTTP ${data.httpStatus ?? "no response"} — ` +
+      `${durationMs} ms — checked ${data.checkedAt}`;
 
     result.replaceChildren(heading, details);
-    result.dataset.status = data.status.toLowerCase();
+    statusMessage.textContent = "Check complete.";
   } catch (error) {
-    statusMessage.textContent = error.message;
+    result.dataset.status = "error";
+    result.dataset.speed = "";
+
+    const heading = document.createElement("h2");
+    heading.textContent = "CHECK FAILED";
+
+    const details = document.createElement("p");
+    details.textContent = error.message;
+
+    result.replaceChildren(heading, details);
+    statusMessage.textContent = "The check could not finish.";
   } finally {
-    form.querySelector("button").disabled = false;
+    button.disabled = false;
   }
 });
