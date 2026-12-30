@@ -21,19 +21,28 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Run tests
+        run: npm test
+
       - name: Set up GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Build site
         run: |
           mkdir -p public
-          cp index.html styles.css app.js public/
+          cp index.html styles.css app.js status.js public/
 
-      - name: Test built site
+      - name: Check built files
         run: |
           test -s public/index.html
           test -s public/styles.css
           test -s public/app.js
+          test -s public/status.js
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4

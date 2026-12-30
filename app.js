@@ -1,3 +1,5 @@
+import { classifyResult } from "./status.js";
+
 const form = document.querySelector("#check-form");
 const input = document.querySelector("#website-url");
 const statusMessage = document.querySelector("#status-message");
@@ -34,16 +36,16 @@ form.addEventListener("submit", async (event) => {
     }
 
     const durationMs = Math.round(performance.now() - startedAt);
-    const isSlow = data.status === "UP" && durationMs >= 2000;
+    const resultType = classifyResult(data.status, durationMs);
 
-    result.dataset.status = data.status.toLowerCase();
-    result.dataset.speed = isSlow ? "slow" : "fast";
+    result.dataset.status = resultType === "down" ? "down" : "up";
+    result.dataset.speed = resultType;
 
     const heading = document.createElement("h2");
     heading.textContent =
-      data.status === "DOWN"
+      resultType === "down"
         ? "SITE IS DOWN"
-        : isSlow
+        : resultType === "slow"
           ? "SLOW CONNECTION"
           : "SITE IS UP";
 
